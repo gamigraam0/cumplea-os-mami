@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>🎉 ¡Feliz Cumple Abuelita! 🎂</title>
+
+  <!-- Fuente Baloo 2 -->
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400;700&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      margin: 0;
+      background: black;
+      overflow: hidden;
+      cursor: none;
+      touch-action: manipulation;
+    }
+    canvas {
+      display: block;
+      position: absolute;
+      top: 0;
+      left: 0;
+    }
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .center-message {
+      font-family: 'Baloo 2', cursive; /* Cambiamos solo el texto principal */
+      font-size: 6rem;
+      text-align: center;
+      opacity: 0.9;
+      animation: colorCycle 5s linear infinite, heartbeat 1.5s ease-in-out infinite;
+      text-shadow: 0 0 15px rgba(255, 255, 255, 0.9);
+    }
+    @media (max-width: 768px) {
+      .center-message {
+        font-size: 3rem;
+      }
+    }
+    @keyframes colorCycle {
+      0% { color: #ff4da6; }
+      25% { color: #ffdb4d; }
+      50% { color: #4dff88; }
+      75% { color: #4da6ff; }
+      100% { color: #ff4da6; }
+    }
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.1); }
+    }
+    .heart-cursor {
+      position: absolute;
+      width: 32px;
+      height: 32px;
+      z-index: 9999;
+      pointer-events: none;
+      transition: transform 0.1s ease;
+      filter: drop-shadow(0 0 4px #ff4da6);
+    }
+    #audio-control {
+      position: absolute;
+      opacity: 0;
+      z-index: -1;
+    }
+  </style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div class="overlay">
+  <div class="center-message">🎉 ¡FELIZ CUMPLE MAMIIII! 🎂💖</div>
+</div>
+<img id="cursor" class="heart-cursor" src="data:image/svg+xml;base64,PHN2ZyB...">
+
+<audio id="audio-control" loop>
+  <source src="cancion.mp3" type="audio/mpeg">
+  Tu navegador no soporta el elemento de audio.
+</audio>
+
+<script>
+  const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+  document.addEventListener('DOMContentLoaded', function() {
+    const audio = document.getElementById('audio-control');
+    function playAudio() {
+      audio.volume = 0.8;
+      audio.play().catch(error => console.log('Error audio:', error));
+    }
+    document.body.addEventListener(isTouchDevice ? 'touchstart' : 'click', playAudio);
+  });
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const cursor = document.getElementById('cursor');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  if (isTouchDevice) {
+    cursor.style.display = 'none';
+  } else {
+    document.addEventListener('mousemove', (e) => {
+      cursor.style.left = `${e.clientX - 16}px`;
+      cursor.style.top = `${e.clientY - 16}px`;
+      cursor.style.transform = `scale(${1 + Math.sin(Date.now()/300)*0.05})`;
+    });
+    document.addEventListener('mousedown', () => cursor.style.transform = 'scale(0.8)');
+    document.addEventListener('mouseup', () => {
+      cursor.style.transform = 'scale(1.1)';
+      setTimeout(() => cursor.style.transform = 'scale(1)', 100);
+    });
+  }
+
+  const colors = ["#ff4da6", "#ffdb4d", "#4dff88", "#4da6ff", "#ff884d"];
+  const text = "🎉 FELIZ CUMPLE 🎂";
+  const baseFontSize = isTouchDevice ? 24 : 42;
+  let columns = Math.floor(canvas.width / (baseFontSize * 2));
+  const drops = new Array(columns).fill(1);
+  ctx.font = `bold ${baseFontSize}px 'Baloo 2', cursive`; // Texto principal con Baloo 2
+
+  function drawMatrix() {
+    ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < drops.length; i++) {
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 10;
+      const x = i * baseFontSize * 2;
+      const y = drops[i] * baseFontSize;
+      ctx.fillText(text, x, y);
+      if (y > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i] += 0.4;
+    }
+  }
+
+  let particles = [];
+  const handleInteraction = (e) => {
+    const x = isTouchDevice ? e.touches[0].clientX : e.clientX;
+    const y = isTouchDevice ? e.touches[0].clientY : e.clientY;
+    for (let i = 0; i < 20; i++) {
+      particles.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 6,
+        vy: (Math.random() - 0.5) * 6,
+        alpha: 1,
+        size: baseFontSize + Math.random() * 20,
+        color: colors[Math.floor(Math.random() * colors.length)]
+      });
+    }
+  };
+
+  canvas.addEventListener(isTouchDevice ? 'touchstart' : 'click', handleInteraction);
+
+  function drawParticles() {
+    particles.forEach((p, index) => {
+      ctx.globalAlpha = p.alpha;
+      ctx.font = `bold ${p.size}px 'Baloo 2', cursive`; // Globos con Baloo 2 también
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 15;
+      ctx.fillText("🎈", p.x, p.y);
+      p.x += p.vx;
+      p.y += p.vy;
+      p.alpha -= 0.01;
+      if (p.alpha <= 0) particles.splice(index, 1);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function animate() {
+    drawMatrix();
+    drawParticles();
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  window.addEventListener('resize', () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    columns = Math.floor(canvas.width / (baseFontSize * 2));
+    drops.length = columns;
+    drops.fill(1);
+  });
+</script>
+</body>
+</html>
